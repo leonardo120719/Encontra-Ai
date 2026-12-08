@@ -95,14 +95,27 @@ img{max-width:100%;height:auto}
 <script>
 
 // Configuração de taxas da plataforma (valores aprovados pelo administrador).
-const PLATFORM_FEES = Object.freeze({
-  service_contractor_percent: 2.5,
-  service_provider_percent: 2.5,
-  service_total_percent: 5,
+// Regras comerciais separadas: comércio por plano mensal; serviços por contratação.
+const PLATFORM_BILLING = Object.freeze({
+  commerce: {
+    model: "monthly_plan",
+    monthly_amount_brl: null, // valor definido pelo administrador antes de ativar a cobrança
+    charge_event: "monthly_subscription",
+    publication_requires_payment: true
+  },
+  services: {
+    model: "per_contract",
+    contractor_percent: 2.5,
+    provider_percent: 2.5,
+    total_percent: 5,
+    charge_event: "confirmed_contract",
+    charge_once_per_contract: true,
+    extra_days_charge_only_incremental_difference: true
+  },
   pix_provider: "Mercado Pago",
-  pix_emv: "00020126330014br.gov.bcb.pix0111035590882405204000053039865802BR5923Leonardo cardoso Santos6009Sao Paulo62230519daqr3223113700688716304A996"
+  pix_static_emv: "00020126330014br.gov.bcb.pix0111035590882405204000053039865802BR5923Leonardo cardoso Santos6009Sao Paulo62230519daqr3223113700688716304A996"
 });
-window.PLATFORM_FEES = PLATFORM_FEES;
+window.PLATFORM_BILLING = PLATFORM_BILLING;
 const seed={services:[],stores:[],jobs:[]};
 let db=JSON.parse(localStorage.getItem("ea_db")||"null")||seed;
 // Remover somente os registros de demonstração antigos; preservar publicações criadas por usuários.

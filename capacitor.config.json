@@ -1,0 +1,16 @@
+{
+  "appId": "br.com.encontraai.app",
+  "appName": "Encontra Aí",
+  "webDir": "www",
+  "server": {
+    "url": "https://encontra-ai.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "encontra-ai.onrender.com",
+      "pkvooiopbwnzenimsklm.supabase.co"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

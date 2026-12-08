@@ -93,8 +93,13 @@ img{max-width:100%;height:auto}
  </div>
 </div>
 <script>
-const seed={services:[{id:1,name:"João da Silva",skill:"Pedreiro",price:150,unit:"diária",status:"Disponível",rating:4.9,city:"Centro"},{id:2,name:"Maria Oliveira",skill:"Limpeza",price:120,unit:"diária",status:"Disponível",rating:5,city:"Toda a cidade"},{id:3,name:"Carlos Santos",skill:"Eletricista",price:80,unit:"visita",status:"Ocupado",rating:4.8,city:"Centro"}],stores:[{id:4,name:"Açaí do Bairro",category:"Alimentação",status:"Açaí disponível",delivery:"Faz entrega",price:18},{id:5,name:"Mercadinho Central",category:"Mercado",status:"Aberto agora",delivery:"Faz entrega",price:0}],jobs:[{id:6,title:"Auxiliar de vendas",company:"Comércio local",pay:100,unit:"diária",place:"Centro"},{id:7,title:"Ajudante de pedreiro",company:"Obra residencial",pay:140,unit:"diária",place:"Bairro Novo"}]};
-let db=JSON.parse(localStorage.getItem("ea_db")||"null")||seed;const save=()=>{localStorage.setItem("ea_db",JSON.stringify(db));render()};const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const $=s=>document.querySelector(s);
+const seed={services:[],stores:[],jobs:[]};
+let db=JSON.parse(localStorage.getItem("ea_db")||"null")||seed;
+// Remover somente os registros de demonstração antigos; preservar publicações criadas por usuários.
+const demoIds=new Set([1,2,3,4,5,6,7]);
+for(const key of ["services","stores","jobs"]){db[key]=(Array.isArray(db[key])?db[key]:[]).filter(item=>!demoIds.has(Number(item.id)));}
+localStorage.setItem("ea_db",JSON.stringify(db));
+const save=()=>{localStorage.setItem("ea_db",JSON.stringify(db));render()};const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const $=s=>document.querySelector(s);
 function go(id){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("hidden",x.id!==id));document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===id));window.scrollTo(0,0)}
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 function card(x,type){if(type==="services")return '<article class="card"><span class="badge">'+x.status+'</span><h3>👷 '+x.name+' · '+x.skill+'</h3><div class="price">'+money(x.price)+' <small class="muted">/ '+x.unit+'</small></div><p class="muted">📍 '+x.city+' · ⭐ '+x.rating+'</p><button class="soft" onclick="hire('+x.id+')">Solicitar contratação</button></article>';if(type==="stores")return '<article class="card"><span class="badge">'+x.status+'</span><h3>🏪 '+x.name+'</h3><p>'+x.category+'</p><div class="price">'+(x.price?money(x.price):"Consulte preços")+'</div><p class="muted">'+x.delivery+'</p></article>';return '<article class="card"><span class="badge">Vaga aberta</span><h3>💼 '+x.title+'</h3><p>'+x.company+'</p><div class="price">'+money(x.pay)+' <small class="muted">/ '+x.unit+'</small></div><p class="muted">📍 '+x.place+'</p><button class="soft" onclick="alert(\'Cadastre seu perfil para demonstrar interesse.\')">Tenho interesse</button></article>'}

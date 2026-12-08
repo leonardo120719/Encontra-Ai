@@ -7,7 +7,7 @@
 <main class="shell">
 <section id="inicio" class="page"><div class="hero"><small>SUA CIDADE CONECTADA</small><h1>Precisou? Tem no Encontra Aí.</h1><p>Encontre profissionais, lojas, produtos e oportunidades perto de você.</p><div class="search"><input id="q" placeholder="O que você está procurando?"><button class="primary" id="buscar">Buscar</button></div></div><h2>O que você procura?</h2><div class="tabs"><button data-go="servicos">🧱 Pedreiro e serviços</button><button data-go="lojas">🥤 Açaí e comércio</button><button data-go="vagas">💼 Trabalho e vagas</button></div><div class="section"><h2>Profissionais disponíveis</h2><div id="homeServices" class="grid"></div></div><div class="section"><h2>Comércio local</h2><div id="homeStores" class="grid"></div></div></section>
 <section id="servicos" class="page hidden"><h2>Profissionais e serviços</h2><p class="muted">Consulte valores, disponibilidade e reputação.</p><button class="primary" id="addService">+ Cadastrar profissional</button><div id="services" class="grid section"></div></section>
-<section id="lojas" class="page hidden"><h2>Comércio local</h2><p class="muted">Veja quem está aberto, produtos e entrega.</p><button class="primary" id="addStore">+ Cadastrar estabelecimento</button><div id="stores" class="grid section"></div></section>
+<section id="lojas" class="page hidden"><h2>Comércio local</h2><p class="muted">Veja quem está aberto, produtos e entrega.</p><button class="primary" id="addStore">+ Cadastrar estabelecimento</button> <button class="soft" id="manageStore">Gerenciar minha loja</button><div id="storeManager" class="form section hidden"></div><div id="stores" class="grid section"></div></section>
 <section id="vagas" class="page hidden"><h2>Vagas e oportunidades</h2><p class="muted">Oportunidades de trabalho na cidade.</p><button class="primary" id="addJob">+ Publicar vaga</button><div id="jobs" class="grid section"></div></section>
 <section id="perfil" class="page hidden"><h2>Meu perfil</h2><form id="profileForm" class="form"><label>Nome</label><input name="name" required><label>Telefone / WhatsApp</label><input name="phone" required><label>Perfil</label><select name="role"><option>Morador</option><option>Prestador de serviços</option><option>Comerciante</option><option>Contratante</option></select><label>Cidade</label><input name="city"><button class="primary" style="margin-top:14px">Salvar perfil</button></form></section>
 <div class="notice">Versão inicial funcional para demonstração: os cadastros ficam neste navegador. Login seguro, banco compartilhado, Pix real, comissões e agenda sincronizada serão ativados na próxima etapa de backend. Nenhum pagamento real é cobrado nesta versão.</div>
@@ -113,4 +113,61 @@ render();
 })();
 </script>
 
+
+<script>
+(()=>{
+ const btn=document.getElementById("manageStore"), panel=document.getElementById("storeManager");
+ if(!btn||!panel)return;
+ const sb=()=>window.encontraSupabase;
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let user=null,store=null,products=[];
+ async function init(){
+  if(!sb()){alert("Faça login para gerenciar sua loja.");return}
+  const {data:{user:u},error}=await sb().auth.getUser();if(error||!u){alert("Entre na sua conta primeiro.");return}user=u;
+  const {data:s,error:se}=await sb().from("store_profiles").select("*").eq("owner_id",u.id).maybeSingle();
+  if(se){alert("Não foi possível carregar a loja: "+se.message);return}store=s;
+  if(store){const {data:p,error:pe}=await sb().from("store_products").select("*").eq("store_id",store.id).order("created_at",{ascending:false});if(pe){alert(pe.message);return}products=p||[]}
+  draw();
+ }
+ function draw(){
+  panel.classList.remove("hidden");
+  panel.innerHTML='<h3>Gerenciar minha loja</h3><form id="storeProfileForm">'+
+  '<label>Nome da loja</label><input name="store_name" required value="'+esc(store?.store_name)+'">'+
+  '<label>Descrição</label><textarea name="description">'+esc(store?.description)+'</textarea>'+
+  '<label>Foto ou URL da imagem de perfil</label><input name="avatar_url" type="url" placeholder="https://..." value="'+esc(store?.avatar_url)+'">'+
+  '<label>URL da imagem de capa</label><input name="cover_url" type="url" placeholder="https://..." value="'+esc(store?.cover_url)+'">'+
+  '<label>WhatsApp com DDI (ex.: 5511999999999)</label><input name="whatsapp" value="'+esc(store?.whatsapp)+'">'+
+  '<label>Tipo de chave Pix</label><select name="pix_key_type"><option value="">Não cadastrar</option>'+["cpf","cnpj","phone","email","random"].map(v=>'<option '+(store?.pix_key_type===v?'selected':'')+' value="'+v+'">'+v.toUpperCase()+'</option>').join("")+'</select>'+
+  '<label>Chave Pix</label><input name="pix_key" value="'+esc(store?.pix_key)+'">'+
+  '<label>Titular da chave Pix</label><input name="pix_holder" value="'+esc(store?.pix_holder)+'">'+
+  '<label><input type="checkbox" name="delivery_available" '+(store?.delivery_available?'checked':'')+'> Faz entrega</label>'+
+  '<label><input type="checkbox" name="pickup_available" '+(store?.pickup_available!==false?'checked':'')+'> Permite retirada</label>'+
+  '<label><input type="checkbox" name="is_open" '+(store?.is_open!==false?'checked':'')+'> Estabelecimento aberto</label>'+
+  '<button class="primary" style="margin-top:12px">Salvar dados da loja</button></form>'+
+  '<hr><h3>Produtos</h3><button class="soft" id="addProduct">+ Adicionar produto</button><div id="productManagerList">'+products.map(p=>'<div class="card" style="margin-top:10px"><b>'+esc(p.name)+'</b> · '+money(p.price)+'<p>'+esc(p.status)+' · '+esc(p.size_label)+'</p><button class="soft" data-edit-product="'+p.id+'">Editar</button> <button class="danger" data-delete-product="'+p.id+'">Excluir</button><select data-status-product="'+p.id+'"><option value="available" '+(p.status==="available"?"selected":"")+'>Disponível</option><option value="preparing" '+(p.status==="preparing"?"selected":"")+'>Preparando</option><option value="sold_out" '+(p.status==="sold_out"?"selected":"")+'>Acabou</option></select></div>').join("")+'</div>';
+  document.getElementById("storeProfileForm").onsubmit=saveStore;
+  document.getElementById("addProduct").onclick=()=>productForm();
+  panel.querySelectorAll("[data-edit-product]").forEach(b=>b.onclick=()=>productForm(products.find(p=>p.id===b.dataset.editProduct)));
+  panel.querySelectorAll("[data-delete-product]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.deleteProduct));
+  panel.querySelectorAll("[data-status-product]").forEach(s=>s.onchange=()=>updateProduct(s.dataset.statusProduct,{status:s.value}));
+ }
+ async function saveStore(e){
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const payload={owner_id:user.id,store_name:f.store_name,description:f.description,avatar_url:f.avatar_url||null,cover_url:f.cover_url||null,whatsapp:f.whatsapp||null,pix_key_type:f.pix_key_type||null,pix_key:f.pix_key||null,pix_holder:f.pix_holder||null,delivery_available:e.target.delivery_available.checked,pickup_available:e.target.pickup_available.checked,is_open:e.target.is_open.checked,updated_at:new Date().toISOString()};
+  const q=store?sb().from("store_profiles").update(payload).eq("id",store.id).select().single():sb().from("store_profiles").insert(payload).select().single();
+  const {data,error}=await q;if(error){alert("Erro ao salvar: "+error.message);return}store=data;alert("Dados da loja salvos!");draw();
+ }
+ function productForm(p){
+  const n=prompt("Nome do produto:",p?.name||"");if(n===null||!n.trim())return;
+  const price=prompt("Preço em reais:",p?.price??"");if(price===null||!Number.isFinite(Number(price))||Number(price)<0){alert("Preço inválido.");return}
+  const size=prompt("Tamanho/volume (opcional):",p?.size_label||"");if(size===null)return;
+  const image=prompt("URL da foto do produto (opcional):",p?.image_url||"");if(image===null)return;
+  const desc=prompt("Descrição (opcional):",p?.description||"");if(desc===null)return;
+  const payload={store_id:store.id,owner_id:user.id,name:n.trim(),price:Number(price),size_label:size, image_url:image||null,description:desc,updated_at:new Date().toISOString()};
+  (async()=>{const q=p?sb().from("store_products").update(payload).eq("id",p.id):sb().from("store_products").insert(payload);const {error}=await q;if(error){alert(error.message);return}await init()})();
+ }
+ async function updateProduct(id,payload){const {error}=await sb().from("store_products").update({...payload,updated_at:new Date().toISOString()}).eq("id",id);if(error){alert(error.message);return}await init()}
+ async function deleteProduct(id){if(!confirm("Excluir este produto?"))return;const {error}=await sb().from("store_products").delete().eq("id",id);if(error){alert(error.message);return}await init()}
+ btn.onclick=init;
+})();
+</script>
 </body></html>

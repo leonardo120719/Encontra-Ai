@@ -28,4 +28,89 @@ $("#profileForm").onsubmit=e=>{e.preventDefault();localStorage.setItem("ea_profi
 window.hire=id=>{let p=JSON.parse(localStorage.getItem("ea_profile")||"null");if(!p){alert("Cadastre seu perfil primeiro.");go("perfil");return}let s=db.services.find(x=>x.id===id),start=prompt("Data de início (AAAA-MM-DD)"),end=prompt("Data final (AAAA-MM-DD)");if(!start||!end)return;if(end<start){alert("Data final inválida.");return}db.bookings=db.bookings||[];db.bookings.push({id:Date.now(),provider:s.name,customer:p.name,start,end,fee:"pendente de integração",status:"Solicitação pendente"});save();alert("Solicitação registrada localmente. Ainda não é uma contratação confirmada.")};
 $("#buscar").onclick=()=>{let q=$("#q").value.toLowerCase();if(db.services.some(x=>(x.name+x.skill).toLowerCase().includes(q)))go("servicos");else if(db.stores.some(x=>(x.name+x.category).toLowerCase().includes(q)))go("lojas");else if(db.jobs.some(x=>x.title.toLowerCase().includes(q)))go("vagas");else alert("Nenhum resultado encontrado.")};
 render();
-</script></body></html>
+</script>
+<style>
+#authGate{position:fixed;inset:0;background:#f4f7f4;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px}
+#authGate .authbox{width:min(460px,100%);background:#fff;border:1px solid #e1e9e2;border-radius:22px;padding:25px;box-shadow:0 18px 60px #123b2d18}
+#authGate h1{margin:0;color:#145c43}#authGate .muted{color:#68776e}
+#authGate input,#authGate select{width:100%;padding:13px;border:1px solid #dce6dd;border-radius:10px;margin:5px 0 12px}
+#authGate label{font-size:12px;font-weight:750;color:#52645a}
+#authGate .wide{width:100%;margin-top:8px;background:#145c43;color:#fff}
+#authGate .switch{background:transparent;color:#145c43;width:100%}
+#authMsg{font-size:13px;min-height:20px;color:#a33}
+</style>
+<div id="authGate">
+ <div class="authbox">
+  <div style="font-size:34px">🟢</div><h1>Encontra Aí</h1><p class="muted">Entre na sua conta ou crie seu cadastro gratuito.</p>
+  <div id="authRegisterFields">
+   <label>Nome completo</label><input id="authName" autocomplete="name" placeholder="Seu nome completo">
+   <label>Telefone / WhatsApp</label><input id="authPhone" autocomplete="tel" placeholder="(00) 00000-0000">
+   <label>Como deseja usar o Encontra Aí?</label><select id="authRole"><option value="morador">Morador / Cliente</option><option value="comerciante">Comerciante</option><option value="prestador">Prestador de serviços</option><option value="empregador">Empregador</option></select>
+   <label>Cidade</label><input id="authCity" placeholder="Sua cidade">
+  </div>
+  <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+  <label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 8 caracteres">
+  <div id="authMsg" role="status"></div>
+  <button class="wide" id="authSubmit">Criar minha conta</button>
+  <button class="switch" id="authSwitch">Já tenho uma conta · Entrar</button>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+ const SUPABASE_URL="https://pkvooiopbwnzenimsklm.supabase.co";
+ const SUPABASE_KEY="sb_publishable_SkHcpML8hh0b9Mny9tC_vg_pyrLNGOx";
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ window.encontraSupabase=client;
+ let registering=true, currentUser=null;
+ const gate=document.getElementById("authGate"), msg=document.getElementById("authMsg");
+ const reg=document.getElementById("authRegisterFields"), submit=document.getElementById("authSubmit"), sw=document.getElementById("authSwitch");
+ function mode(signup){registering=signup;reg.style.display=signup?"block":"none";submit.textContent=signup?"Criar minha conta":"Entrar";sw.textContent=signup?"Já tenho uma conta · Entrar":"Ainda não tenho conta · Cadastrar";msg.textContent="";}
+ sw.onclick=()=>mode(!registering);
+ submit.onclick=async()=>{
+  msg.style.color="#a33";msg.textContent="";
+  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  if(!email||password.length<8){msg.textContent="Informe um e-mail válido e senha com pelo menos 8 caracteres.";return}
+  submit.disabled=true;submit.textContent="Aguarde...";
+  try{
+   if(registering){
+    const full_name=document.getElementById("authName").value.trim(),phone=document.getElementById("authPhone").value.trim(),account_type=document.getElementById("authRole").value,city=document.getElementById("authCity").value.trim();
+    if(!full_name||!phone){throw new Error("Preencha seu nome e telefone.");}
+    const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name,phone,account_type,city}}});
+    if(error)throw error;
+    if(!data.session){msg.style.color="#236443";msg.textContent="Cadastro criado! Confirme seu e-mail pelo link enviado para entrar.";mode(false);}
+    else {currentUser=data.user;await loadProfile();gate.style.display="none";}
+   }else{
+    const {data,error}=await client.auth.signInWithPassword({email,password});
+    if(error)throw error;currentUser=data.user;await loadProfile();gate.style.display="none";
+   }
+  }catch(e){msg.textContent=e.message||"Não foi possível concluir. Tente novamente."}
+  finally{submit.disabled=false;submit.textContent=registering?"Criar minha conta":"Entrar"}
+ };
+ async function loadProfile(){
+  const {data,error}=await client.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+  if(error)throw error;
+  if(data){localStorage.setItem("ea_profile",JSON.stringify({name:data.full_name,phone:data.phone,role:data.account_type,city:data.city,email:currentUser.email}));}
+ }
+ async function boot(){
+  const {data:{session}}=await client.auth.getSession();
+  if(session){currentUser=session.user;try{await loadProfile();gate.style.display="none"}catch(e){msg.textContent="Não foi possível carregar seu perfil: "+e.message}}
+ }
+ client.auth.onAuthStateChange(async(event,session)=>{
+  if(event==="SIGNED_OUT"){currentUser=null;gate.style.display="flex";mode(false)}
+  if(event==="SIGNED_IN"&&session){currentUser=session.user;try{await loadProfile();gate.style.display="none"}catch(e){console.error(e)}}
+ });
+ const oldProfileForm=document.getElementById("profileForm");
+ if(oldProfileForm){oldProfileForm.onsubmit=async e=>{
+  e.preventDefault();if(!currentUser){gate.style.display="flex";return}
+  const f=Object.fromEntries(new FormData(oldProfileForm));
+  const {error}=await client.from("profiles").update({full_name:f.name,phone:f.phone,account_type:f.role,city:f.city,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
+  if(error){alert("Erro ao salvar perfil: "+error.message);return}
+  localStorage.setItem("ea_profile",JSON.stringify({...f,email:currentUser.email}));alert("Perfil atualizado e salvo na sua conta!");
+ }}
+ window.encontraLogout=async()=>{await client.auth.signOut()};
+ window.addEventListener("load",boot);
+})();
+</script>
+
+</body></html>

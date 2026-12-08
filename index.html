@@ -159,11 +159,13 @@ render();
  const gate=document.getElementById("authGate"), msg=document.getElementById("authMsg");
  const reg=document.getElementById("authRegisterFields"), submit=document.getElementById("authSubmit"), sw=document.getElementById("authSwitch"), confirmWrap=document.getElementById("authConfirmWrap"), forgot=document.getElementById("authForgot");
  function mode(signup){registering=signup;reg.style.display=signup?"block":"none";confirmWrap.style.display=signup?"block":"none";document.getElementById("authPassword").autocomplete=signup?"new-password":"current-password";submit.textContent=signup?"Criar minha conta":"Entrar";sw.textContent=signup?"Já tenho uma conta · Entrar":"Ainda não tenho conta · Cadastrar";msg.textContent="";}
- sw.onclick=()=>mode(!registering);\n forgot.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para receber o link de recuperação.";return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.";};
+ sw.onclick=()=>mode(!registering);
+ forgot.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para receber o link de recuperação.";return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.";};
  submit.onclick=async()=>{
   msg.style.color="#a33";msg.textContent="";
   const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
-  if(!email||password.length<8){msg.textContent="Informe um e-mail válido e senha com pelo menos 8 caracteres.";return}\n  if(registering&&password!==document.getElementById("authPasswordConfirm").value){msg.textContent="As senhas não conferem.";return}
+  if(!email||password.length<8){msg.textContent="Informe um e-mail válido e senha com pelo menos 8 caracteres.";return}
+  if(registering&&password!==document.getElementById("authPasswordConfirm").value){msg.textContent="As senhas não conferem.";return}
   submit.disabled=true;submit.textContent="Aguarde...";
   try{
    if(registering){
@@ -205,7 +207,8 @@ render();
   localStorage.setItem("ea_profile",JSON.stringify({...f,email:currentUser.email}));alert("Perfil atualizado e salvo na sua conta!");
  }}
  window.encontraLogout=async()=>{await client.auth.signOut()};
- mode(true);\n window.addEventListener("load",boot);
+ mode(true);
+ window.addEventListener("load",boot);
 })();
 </script>
 

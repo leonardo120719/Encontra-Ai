@@ -159,7 +159,7 @@ render();
  const gate=document.getElementById("authGate"), msg=document.getElementById("authMsg");
  const reg=document.getElementById("authRegisterFields"), submit=document.getElementById("authSubmit"), sw=document.getElementById("authSwitch"), confirmWrap=document.getElementById("authConfirmWrap"), forgot=document.getElementById("authForgot");
  const resend=document.getElementById("authResend");
- resend.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para reenviar a confirmação.";return}resend.disabled=true;const {error}=await client.auth.resend({type:"signup",email});resend.disabled=false;msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Enviamos novamente o link de confirmação. Confira sua caixa de entrada e o spam.";};
+ resend.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para reenviar a confirmação.";return}resend.disabled=true;const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin}});resend.disabled=false;msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Enviamos novamente o link de confirmação. Confira sua caixa de entrada e o spam.";};
  function mode(signup){registering=signup;reg.style.display=signup?"block":"none";confirmWrap.style.display=signup?"block":"none";document.getElementById("authPassword").autocomplete=signup?"new-password":"current-password";submit.textContent=signup?"Criar minha conta":"Entrar";sw.textContent=signup?"Já tenho uma conta · Entrar":"Ainda não tenho conta · Cadastrar";msg.textContent="";}
  sw.onclick=()=>mode(!registering);
  forgot.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para receber o link de recuperação.";return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.";};
@@ -173,7 +173,7 @@ render();
    if(registering){
     const full_name=document.getElementById("authName").value.trim(),phone=document.getElementById("authPhone").value.trim(),account_type=document.getElementById("authRole").value,city=document.getElementById("authCity").value.trim();
     if(!full_name||!phone){throw new Error("Preencha seu nome e telefone.");}
-    const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name,phone,account_type,city}}});
+    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin,data:{full_name,phone,account_type,city}}});
     if(error)throw error;
     if(!data.session){msg.style.color="#236443";msg.textContent="Cadastro criado! Confirme seu e-mail pelo link enviado. Se não recebeu, use Reenviar confirmação do e-mail.";mode(false);resend.style.display="block";}
     else {currentUser=data.user;await loadProfile();gate.style.display="none";}

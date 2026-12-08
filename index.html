@@ -89,7 +89,7 @@ img{max-width:100%;height:auto}
   <label>Senha</label><input id="authPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"><div id="authConfirmWrap"><label>Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="Digite a senha novamente"></div>
   <div id="authMsg" role="status"></div>
   <button class="wide" id="authSubmit">Criar minha conta</button>
-  <button class="switch" id="authSwitch">Já tenho uma conta · Entrar</button><button class="switch" id="authForgot">Esqueci minha senha</button><p class="muted" style="text-align:center;margin-bottom:0">Seu cadastro é feito nesta primeira tela. “Meu perfil” depois servirá apenas para atualizar seus dados.</p>
+  <button class="switch" id="authSwitch">Já tenho uma conta · Entrar</button><button class="switch" id="authForgot">Esqueci minha senha</button><button class="switch" id="authResend" style="display:none">Reenviar confirmação do e-mail</button><p class="muted" style="text-align:center;margin-bottom:0">Seu cadastro é feito nesta primeira tela. “Meu perfil” depois servirá apenas para atualizar seus dados.</p>
  </div>
 </div>
 <script>
@@ -158,6 +158,8 @@ render();
  let registering=true, currentUser=null;
  const gate=document.getElementById("authGate"), msg=document.getElementById("authMsg");
  const reg=document.getElementById("authRegisterFields"), submit=document.getElementById("authSubmit"), sw=document.getElementById("authSwitch"), confirmWrap=document.getElementById("authConfirmWrap"), forgot=document.getElementById("authForgot");
+ const resend=document.getElementById("authResend");
+ resend.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para reenviar a confirmação.";return}resend.disabled=true;const {error}=await client.auth.resend({type:"signup",email});resend.disabled=false;msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Enviamos novamente o link de confirmação. Confira sua caixa de entrada e o spam.";};
  function mode(signup){registering=signup;reg.style.display=signup?"block":"none";confirmWrap.style.display=signup?"block":"none";document.getElementById("authPassword").autocomplete=signup?"new-password":"current-password";submit.textContent=signup?"Criar minha conta":"Entrar";sw.textContent=signup?"Já tenho uma conta · Entrar":"Ainda não tenho conta · Cadastrar";msg.textContent="";}
  sw.onclick=()=>mode(!registering);
  forgot.onclick=async()=>{const email=document.getElementById("authEmail").value.trim();if(!email){msg.textContent="Informe seu e-mail para receber o link de recuperação.";return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg.style.color=error?"#a33":"#236443";msg.textContent=error?error.message:"Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.";};
@@ -173,11 +175,11 @@ render();
     if(!full_name||!phone){throw new Error("Preencha seu nome e telefone.");}
     const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name,phone,account_type,city}}});
     if(error)throw error;
-    if(!data.session){msg.style.color="#236443";msg.textContent="Cadastro criado! Confirme seu e-mail pelo link enviado para entrar.";mode(false);}
+    if(!data.session){msg.style.color="#236443";msg.textContent="Cadastro criado! Confirme seu e-mail pelo link enviado. Se não recebeu, use Reenviar confirmação do e-mail.";mode(false);resend.style.display="block";}
     else {currentUser=data.user;await loadProfile();gate.style.display="none";}
    }else{
     const {data,error}=await client.auth.signInWithPassword({email,password});
-    if(error)throw error;currentUser=data.user;await loadProfile();gate.style.display="none";
+    if(error){if(String(error.message||"").toLowerCase().includes("email not confirmed")){resend.style.display="block";throw new Error("Seu e-mail ainda não foi confirmado. Toque em Reenviar confirmação do e-mail e confira sua caixa de entrada e spam.")}throw error;}currentUser=data.user;await loadProfile();gate.style.display="none";
    }
   }catch(e){msg.textContent=e.message||"Não foi possível concluir. Tente novamente."}
   finally{submit.disabled=false;submit.textContent=registering?"Criar minha conta":"Entrar"}

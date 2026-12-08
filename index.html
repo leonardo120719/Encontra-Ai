@@ -76,6 +76,22 @@ img{max-width:100%;height:auto}
 <section id="perfil" class="page hidden"><h2>Meu perfil</h2><form id="profileForm" class="form"><label>Nome</label><input name="name" required><label>Telefone / WhatsApp</label><input name="phone" required><label>Perfil</label><select name="role"><option>Morador</option><option>Prestador de serviços</option><option>Comerciante</option><option>Contratante</option></select><label>Cidade</label><input name="city"><button class="primary" style="margin-top:14px">Salvar perfil</button></form></section>
 <div class="notice">Versão inicial funcional para demonstração: os cadastros ficam neste navegador. Login seguro, banco compartilhado, Pix real, comissões e agenda sincronizada serão ativados na próxima etapa de backend. Nenhum pagamento real é cobrado nesta versão.</div>
 </main><footer>Encontra Aí · Comércio, serviços e oportunidades da sua cidade</footer>
+<div id="authGate">
+ <div class="authbox">
+  <div style="font-size:34px">🟢</div><h1>Encontra Aí</h1><p class="muted">Entre na sua conta ou crie seu cadastro gratuito.</p>
+  <div id="authRegisterFields">
+   <label>Nome completo</label><input id="authName" autocomplete="name" placeholder="Seu nome completo">
+   <label>Telefone / WhatsApp</label><input id="authPhone" autocomplete="tel" placeholder="(00) 00000-0000">
+   <label>Como deseja usar o Encontra Aí?</label><select id="authRole"><option value="morador">Morador / Cliente</option><option value="comerciante">Comerciante</option><option value="prestador">Prestador de serviços</option><option value="empregador">Empregador</option></select>
+   <label>Cidade</label><input id="authCity" placeholder="Sua cidade">
+  </div>
+  <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+  <label>Senha</label><input id="authPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"><div id="authConfirmWrap"><label>Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="Digite a senha novamente"></div>
+  <div id="authMsg" role="status"></div>
+  <button class="wide" id="authSubmit">Criar minha conta</button>
+  <button class="switch" id="authSwitch">Já tenho uma conta · Entrar</button><button class="switch" id="authForgot">Esqueci minha senha</button><p class="muted" style="text-align:center;margin-bottom:0">Seu cadastro é feito nesta primeira tela. “Meu perfil” depois servirá apenas para atualizar seus dados.</p>
+ </div>
+</div>
 <script>
 const seed={services:[{id:1,name:"João da Silva",skill:"Pedreiro",price:150,unit:"diária",status:"Disponível",rating:4.9,city:"Centro"},{id:2,name:"Maria Oliveira",skill:"Limpeza",price:120,unit:"diária",status:"Disponível",rating:5,city:"Toda a cidade"},{id:3,name:"Carlos Santos",skill:"Eletricista",price:80,unit:"visita",status:"Ocupado",rating:4.8,city:"Centro"}],stores:[{id:4,name:"Açaí do Bairro",category:"Alimentação",status:"Açaí disponível",delivery:"Faz entrega",price:18},{id:5,name:"Mercadinho Central",category:"Mercado",status:"Aberto agora",delivery:"Faz entrega",price:0}],jobs:[{id:6,title:"Auxiliar de vendas",company:"Comércio local",pay:100,unit:"diária",place:"Centro"},{id:7,title:"Ajudante de pedreiro",company:"Obra residencial",pay:140,unit:"diária",place:"Bairro Novo"}]};
 let db=JSON.parse(localStorage.getItem("ea_db")||"null")||seed;const save=()=>{localStorage.setItem("ea_db",JSON.stringify(db));render()};const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const $=s=>document.querySelector(s);
@@ -103,22 +119,7 @@ render();
 #authGate .switch{background:transparent;color:#145c43;width:100%}
 #authMsg{font-size:13px;min-height:20px;color:#a33}
 </style>
-<div id="authGate">
- <div class="authbox">
-  <div style="font-size:34px">🟢</div><h1>Encontra Aí</h1><p class="muted">Entre na sua conta ou crie seu cadastro gratuito.</p>
-  <div id="authRegisterFields">
-   <label>Nome completo</label><input id="authName" autocomplete="name" placeholder="Seu nome completo">
-   <label>Telefone / WhatsApp</label><input id="authPhone" autocomplete="tel" placeholder="(00) 00000-0000">
-   <label>Como deseja usar o Encontra Aí?</label><select id="authRole"><option value="morador">Morador / Cliente</option><option value="comerciante">Comerciante</option><option value="prestador">Prestador de serviços</option><option value="empregador">Empregador</option></select>
-   <label>Cidade</label><input id="authCity" placeholder="Sua cidade">
-  </div>
-  <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
-  <label>Senha</label><input id="authPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"><div id="authConfirmWrap"><label>Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="Digite a senha novamente"></div>
-  <div id="authMsg" role="status"></div>
-  <button class="wide" id="authSubmit">Criar minha conta</button>
-  <button class="switch" id="authSwitch">Já tenho uma conta · Entrar</button><button class="switch" id="authForgot">Esqueci minha senha</button><p class="muted" style="text-align:center;margin-bottom:0">Seu cadastro é feito nesta primeira tela. “Meu perfil” depois servirá apenas para atualizar seus dados.</p>
- </div>
-</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{

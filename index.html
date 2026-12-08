@@ -157,8 +157,11 @@ render();
   if(data){localStorage.setItem("ea_profile",JSON.stringify({name:data.full_name,phone:data.phone,role:data.account_type,city:data.city,email:currentUser.email}));}
  }
  async function boot(){
-  const {data:{session}}=await client.auth.getSession();
-  if(session){currentUser=session.user;try{await loadProfile();gate.style.display="none"}catch(e){msg.textContent="Não foi possível carregar seu perfil: "+e.message}}
+  // Sempre exigir uma ação explícita de entrar ou criar conta ao abrir o aplicativo.
+  // A sessão anterior pode continuar válida no Supabase, mas não libera a tela inicial automaticamente.
+  currentUser=null;
+  gate.style.display="flex";
+  mode(true);
  }
  client.auth.onAuthStateChange(async(event,session)=>{
   if(event==="SIGNED_OUT"){currentUser=null;gate.style.display="flex";mode(false)}
